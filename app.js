@@ -72,7 +72,8 @@ async function refreshAllFromFirebase() {
     ]);
     $("fbStatusPill").textContent = "Firebase: Đã kết nối";
     $("fbStatusPill").className = "pill pill-on";
-    if (cfg && cfg.clock_title) $("clockTitle").value = cfg.clock_title;
+    const ct = $("clockTitle");
+    if (cfg && cfg.clock_title && ct) ct.value = cfg.clock_title;
     renderDevice("binh", devs && devs.binh);
     renderDevice("chau", devs && devs.chau);
     wifiList = Array.isArray(wifis) ? wifis.filter((w) => w && w.s) : [];
