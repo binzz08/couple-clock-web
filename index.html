@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ESP32-C3 Couple Clock v4.0 — Bảng Điều Khiển GitHub + Firebase</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header class="hero">
+      <div>
+        <h1>ESP32-C3 Couple Clock <span class="badge">v4.0</span></h1>
+        <p class="subtitle">Quản lý Đồng hồ đôi Bình &amp; Châu • Ba Vì Weather • Gemini AI • Tài Xỉu Firebase</p>
+      </div>
+      <div class="status-pills">
+        <span id="fbStatusPill" class="pill pill-off">Firebase: Chưa kết nối</span>
+        <span id="baviWeatherPill" class="pill pill-info">Ba Vì: Đang tải...</span>
+      </div>
+    </header>
+
+    <!-- DEVICE LIVE CARDS -->
+    <section class="device-grid">
+      <div class="dev-card dev-admin">
+        <div class="dev-head">
+          <strong>Máy Bình (ADMIN)</strong>
+          <span id="binhOnline" class="dot-tag">Chưa có dữ liệu</span>
+        </div>
+        <div class="dev-metrics" id="binhMetrics">Pin: --% • Wi-Fi: -- • VNĐ: --</div>
+      </div>
+      <div class="dev-card dev-user">
+        <div class="dev-head">
+          <strong>Máy Châu (USER)</strong>
+          <span id="chauOnline" class="dot-tag">Chưa có dữ liệu</span>
+        </div>
+        <div class="dev-metrics" id="chauMetrics">Pin: --% • Wi-Fi: -- • VNĐ: --</div>
+      </div>
+    </section>
+
+    <!-- NAVIGATION TABS -->
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="tab-config">1. Cấu hình &amp; Wi-Fi</button>
+      <button class="tab-btn" data-tab="tab-taixiu">2. Tài Xỉu &amp; Database</button>
+      <button class="tab-btn" data-tab="tab-pixel">3. Up Ảnh Pixel 128×64</button>
+      <button class="tab-btn" data-tab="tab-led-gemini">4. Bảng LED &amp; Gemini</button>
+    </nav>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- ==================== TAB 1: CAU HINH, FIREBASE, GEMINI, WI-FI ==================== -->
+    <section id="tab-config" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Kết nối Firebase Realtime Database</h2>
+          <p class="hint">URL và Auth chỉ lưu trên trình duyệt của bạn (localStorage), KHÔNG hardcode vào code.</p>
+          <label>Firebase Realtime Database URL</label>
+          <input id="fbUrl" type="url" placeholder="https://your-project-default-rtdb.asia-southeast1.firebasedatabase.app" />
+          <label>Database Secret / Auth Token (để trống nếu Rules đang mở)</label>
+          <input id="fbAuth" type="password" placeholder="Tùy chọn (nếu cần xác thực)" />
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnConnectFb">Lưu &amp; Kết nối Firebase</button>
+            <button class="btn btn-ghost" id="btnRefreshAll">Tải lại dữ liệu</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Gemini API Key (Google AI Studio)</h2>
+          <p class="hint">Nhập khóa API để đồng bộ xuống 2 đồng hồ ESP32 qua Firebase (không lưu cứng trong firmware).</p>
+          <label>Gemini API Key</label>
+          <input id="geminiKey" type="password" placeholder="AIzaSy..." />
+          <div class="row-2">
+            <div>
+              <label>Model Gemini</label>
+              <select id="geminiModel">
+                <option value="gemini-2.0-flash">gemini-2.0-flash (Nhanh nhất)</option>
+                <option value="gemini-2.0-flash-lite">gemini-2.0-flash-lite (Siêu nhẹ)</option>
+                <option value="gemini-1.5-flash">gemini-1.5-flash (Dự phòng)</option>
+              </select>
+            </div>
+            <div>
+              <label>Tên đồng hồ đôi</label>
+              <input id="clockTitle" type="text" maxlength="22" value="BINH &amp; CHAU" />
+            </div>
+          </div>
+          <button class="btn btn-primary" id="btnSaveCloudConfig">Đẩy Cấu hình Gemini xuống ESP32</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Danh sách Wi-Fi đồng bộ chéo (Tối đa 10 mạng)</h2>
+          <p class="hint">Thêm Wi-Fi ở đây — cả 2 đồng hồ sẽ tự tải về Flash và tự kết nối khi ở gần (chống trùng SSID).</p>
+          <div class="row-2">
+            <input id="newWifiSsid" type="text" maxlength="32" placeholder="Tên Wi-Fi (SSID)" />
+            <input id="newWifiPass" type="text" maxlength="64" placeholder="Mật khẩu Wi-Fi" />
+          </div>
+          <button class="btn btn-accent" id="btnAddWifi">Thêm Wi-Fi &amp; Đồng bộ 2 máy</button>
+          <div id="wifiListBox" class="list-box"></div>
+        </div>
+
+        <div class="card">
+          <h2>Nhắn tin tầm xa &amp; Thời tiết Ba Vì</h2>
+          <label>Gửi tin nhắn trực tiếp ra màn hình OLED (qua Firebase)</label>
+          <div class="row-2">
+            <select id="msgTarget">
+              <option value="to_chau">Gửi tới Máy Châu</option>
+              <option value="to_binh">Gửi tới Máy Bình</option>
+            </select>
+            <input id="msgText" type="text" maxlength="46" placeholder="VD: AN COM CHUA EM OI?" />
+          </div>
+          <button class="btn btn-primary" id="btnSendMsg">Gửi tin nhắn ngay</button>
+
+          <hr class="sep" />
+          <div class="bavi-box">
+            <div>
+              <strong>Khu vực Ba Vì (Hà Nội) — lat 21.19, lon 105.42</strong>
+              <div id="baviDetail" class="hint">Đang lấy dữ liệu Open-Meteo...</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="btnFetchBaVi">Làm mới</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: TAI XIU & DATABASE ==================== -->
+    <section id="tab-taixiu" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Số dư VNĐ &amp; Thống kê Tài Xỉu</h2>
+          <div class="tx-balances">
+            <div class="bal-box">
+              <span class="bal-lbl">Bình (ADMIN)</span>
+              <strong id="txBalBinh">1.000.000 VNĐ</strong>
+              <small id="txStatBinh">Thắng: 0 • Thua: 0</small>
+            </div>
+            <div class="bal-box">
+              <span class="bal-lbl">Châu (USER)</span>
+              <strong id="txBalChau">1.000.000 VNĐ</strong>
+              <small id="txStatChau">Thắng: 0 • Thua: 0</small>
+            </div>
+          </div>
+
+          <label>Tự Set số dư VNĐ (đẩy thẳng xuống đồng hồ)</label>
+          <div class="row-3">
+            <select id="setBalTarget">
+              <option value="bal_binh">Máy Bình</option>
+              <option value="bal_chau">Máy Châu</option>
+            </select>
+            <input id="setBalAmount" type="number" step="100000" value="1000000" />
+            <button class="btn btn-accent" id="btnSetBalance">Set Tiền</button>
+          </div>
+
+          <label>Gửi tiền / Cứu trợ nóng giữa 2 máy</label>
+          <div class="row-3">
+            <select id="trDir">
+              <option value="b2c">Bình → Châu</option>
+              <option value="c2b">Châu → Bình</option>
+            </select>
+            <input id="trAmt" type="number" step="50000" value="200000" />
+            <button class="btn btn-primary" id="btnTransfer">Cứu trợ</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Ván hiện tại &amp; Bảng cầu 8 ván gần nhất</h2>
+          <div id="txRoundBox" class="round-box">Chưa có dữ liệu ván đang chơi.</div>
+          <label>Lịch sử cầu (● Tài 11–18 | ○ Xỉu 3–10)</label>
+          <div id="txRoadBar" class="road-bar"></div>
+          <div id="txHistTable" class="list-box"></div>
+
+          <hr class="sep" />
+          <div class="danger-zone">
+            <div>
+              <strong>Dọn rác &amp; Reset Database Firebase</strong>
+              <p class="hint">Xóa lịch sử ván cũ, tin nhắn cũ, log chat Gemini rác và đưa cầu Tài Xỉu về sạch sẽ.</p>
+            </div>
+            <button class="btn btn-danger" id="btnCleanDb">XÓA DỮ LIỆU RÁC</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: UP ANH PIXEL 128x64 ==================== -->
+    <section id="tab-pixel" class="tab-panel">
+      <div class="card">
+        <h2>Chuyển đổi &amp; Nạp Ảnh Pixel 128×64 lên OLED SSD1306</h2>
+        <div class="grid-2">
+          <div>
+            <label>Chọn ảnh từ điện thoại / máy tính</label>
+            <input type="file" id="pxFile" accept="image/*" />
+
+            <label>Ngưỡng đen trắng (Threshold): <strong id="pxThVal">128</strong></label>
+            <input type="range" id="pxThreshold" min="0" max="255" value="128" />
+
+            <label class="chk-row">
+              <input type="checkbox" id="pxInvert" />
+              <span>Đảo màu trắng / đen (Invert)</span>
+            </label>
+
+            <div class="btn-row" style="margin-top:14px">
+              <button class="btn btn-primary" id="btnUploadFirebase">1. Đẩy qua Firebase (Từ xa)</button>
+              <button class="btn btn-accent" id="btnUploadDirect">2. Nạp trực tiếp AP (4 Chunk 256B)</button>
+            </div>
+
+            <label style="margin-top:10px">Địa chỉ ESP32 khi nạp trực tiếp (mặc định AP: 192.168.4.1)</label>
+            <input id="espDirectUrl" type="text" value="http://192.168.4.1" />
+            <div id="pxProgress" class="progress-text">Chưa chọn ảnh.</div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="pxCanvas" width="128" height="64"></canvas>
+            <p class="hint">Xem trước 1:1 (128×64 pixel, định dạng XBM 1024 bytes cho u8g2.drawXBMP)</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: BANG CHU LED & GEMINI ==================== -->
+    <section id="tab-led-gemini" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Bảng Chữ Chạy LED trên OLED</h2>
+          <p class="hint">Gửi câu chữ chạy ngang mới xuống đồng hồ (tự lưu vào lịch sử 10 câu trong Flash).</p>
+          <label>Nội dung chữ chạy LED (tối đa 60 ký tự)</label>
+          <input id="ledMarqueeInput" type="text" maxlength="60" placeholder="VD: BINH YEU CHAU MAI MAI <3" />
+          <button class="btn btn-primary" id="btnPushMarquee">Đẩy Chữ Chạy LED xuống 2 đồng hồ</button>
+
+          <hr class="sep" />
+          <h2>Câu hỏi nhanh &amp; Từ gợi ý Bàn phím OLED</h2>
+          <label>6 Câu hỏi nhanh Gemini (mỗi dòng 1 câu)</label>
+          <textarea id="quickQInput" rows="6">Thoi tiet
+An gi hom nay
+Ke chuyen cuoi
+Chuc ngu ngon
+Loi yeu thuong
+Goi y di choi</textarea>
+
+          <label>6 Từ gợi ý dự đoán (cách nhau bằng dấu phẩy)</label>
+          <input id="predictWordsInput" type="text" value="ANH, EM, YEU, NHO, AN, NGU" />
+          <button class="btn btn-accent" id="btnSavePresets">Lưu Bộ Gợi Ý xuống OLED</button>
+        </div>
+
+        <div class="card">
+          <div class="dev-head">
+            <h2>Lịch sử Chat Gemini trên đồng hồ</h2>
+            <button class="btn btn-ghost btn-sm" id="btnLoadGeminiHist">Tải lại</button>
+          </div>
+          <div id="geminiHistBox" class="chat-box">
+            <div class="hint">Kết nối Firebase để xem lịch sử hỏi đáp Gemini từ đồng hồ.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
