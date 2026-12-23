@@ -89,8 +89,8 @@
 
       <div class="grid-2">
         <div class="card">
-          <h2>Danh sách Wi-Fi đồng bộ chéo (Tối đa 10 mạng)</h2>
-          <p class="hint">Thêm Wi-Fi ở đây — cả 2 đồng hồ sẽ tự tải về Flash và tự kết nối khi ở gần (chống trùng SSID).</p>
+          <h2>Danh sách Wi-Fi đồng bộ chéo (Tối đa 20 mạng)</h2>
+          <p class="hint">Thêm Wi-Fi ở đây — cả 2 đồng hồ sẽ tự tải về Flash (qua Firebase &amp; ESP-NOW Relay) và tự kết nối khi ở gần.</p>
           <div class="row-2">
             <input id="newWifiSsid" type="text" maxlength="32" placeholder="Tên Wi-Fi (SSID)" />
             <input id="newWifiPass" type="text" maxlength="64" placeholder="Mật khẩu Wi-Fi" />
@@ -203,7 +203,7 @@
               <button class="btn btn-accent" id="btnUploadDirect">2. Nạp trực tiếp AP (4 Chunk 256B)</button>
             </div>
 
-            <label style="margin-top:10px">Địa chỉ ESP32 khi nạp trực tiếp (mặc định AP: 192.168.4.1)</label>
+            <label style="margin-top:10px">Địa chỉ ESP32 khi nạp trực tiếp (dùng từ trang http://192.168.4.1; trên Web HTTPS GitHub hãy dùng nút 1 Firebase!)</label>
             <input id="espDirectUrl" type="text" value="http://192.168.4.1" />
             <div id="pxProgress" class="progress-text">Chưa chọn ảnh.</div>
           </div>

@@ -111,10 +111,10 @@ function renderDevice(prefix, d) {
   $(prefix + "Online").textContent = ageSec < 180 ? "Đang online" : `Cập nhật ${Math.floor(ageSec / 60)}p trước`;
   $(prefix + "Online").style.color = ageSec < 180 ? "#4ade80" : "#94a3b8";
   $(prefix + "Metrics").textContent =
-    `Pin: ${d.bat ?? "--"}% (${d.vbat ?? "--"}V) • Wi-Fi: ${d.ssid || "Offline"} • Ba Vì: ${d.temp ?? "--"}°C • ${fmtVnd(d.bal)}`;
+    `Pin: ${d.bat ?? "--"}% (${d.vbat ?? "--"}V) • Wi-Fi: ${d.ssid || "Offline"} (${d.wn ?? 0}/20) • Ảnh: v${d.pxv ?? 0} • ${fmtVnd(d.bal)}`;
 }
 
-// ===================== MULTI-WIFI MANAGER =====================
+// ===================== MULTI-WIFI MANAGER (20 MANG) =====================
 function renderWifiList() {
   const box = $("wifiListBox");
   if (!wifiList.length) {
@@ -146,14 +146,14 @@ $("btnAddWifi").onclick = async () => {
   if (exist >= 0) wifiList[exist].p = p;
   else {
     wifiList.unshift({ s, p });
-    if (wifiList.length > 10) wifiList = wifiList.slice(0, 10);
+    if (wifiList.length > 20) wifiList = wifiList.slice(0, 20);
   }
   try {
     await fbFetch("/wifi_shared.json", "PUT", wifiList);
     $("newWifiSsid").value = "";
     $("newWifiPass").value = "";
     renderWifiList();
-    showToast("Đã lưu Wi-Fi — 2 đồng hồ sẽ tự tải về trong 1 phút!");
+    showToast("Đã lưu Wi-Fi — 2 đồng hồ sẽ tự đồng bộ cả qua Firebase & ESP-NOW!");
   } catch (e) { showToast(e.message, true); }
 };
 
